@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 55% 45%, #0e1d34 0%, #060b14 65%, #03060c 100%);
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Cảnh Nhà thờ Đức Bà */
+    #church {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      cursor: pointer;
+      background: linear-gradient(#050b1c 0%, #142a52 72%, #070d18 100%);
+      transition: opacity 1.2s;
+    }
+    #church.fade { opacity: 0; pointer-events: none; }
+
+    /* Nút chuyển cảnh (một nút nhỏ) */
+    .toggle { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 8; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(180,215,255,.35); background: rgba(6,11,20,.7); color: #f8faff; font: 20px Georgia, serif; cursor: pointer; }
+    .toggle[hidden] { display: none; }
+    .toggle:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+
+
+    /* Trang giấy lời nhắn */
+    .paper-close:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .letter { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3,6,12,.72); opacity: 0; pointer-events: none; transition: opacity .5s; }
+    .letter.open { opacity: 1; pointer-events: auto; }
+    .paper { position: relative; width: min(520px, 100%); max-height: min(86vh, 760px); display: flex; flex-direction: column; padding: 34px 30px 28px; border-radius: 3px; color: #4a3424; background: repeating-linear-gradient(transparent 0, transparent 33px, rgba(150,110,70,.22) 33px, rgba(150,110,70,.22) 34px), linear-gradient(#fdf6e3, #f5e8c8); box-shadow: 0 18px 50px rgba(0,0,0,.6), inset 0 0 60px rgba(160,120,70,.18); transform: translateY(24px) rotate(-1deg); transition: transform .6s; }
+    .letter.open .paper { transform: translateY(0) rotate(-.6deg); }
+    .paper h2 { flex: none; font: italic 600 clamp(28px, 7vw, 40px) Georgia, serif; color: #9b2c2c; text-align: center; margin-bottom: 14px; }
+    .paper-body { flex: 1; overflow-y: auto; font: italic clamp(17px, 4.4vw, 20px)/34px Georgia, serif; white-space: pre-line; }
+    .paper-body p { margin: 0; }
+    .paper-close { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: 0; background: none; color: #8a6a4a; font: 24px Georgia, serif; cursor: pointer; }
+
+    /* Màn hình khóa */
+    .lock {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      overflow-y: auto;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 30%, #12284a 0%, #060b14 65%, #03060c 100%);
+      color: #f8faff;
+      transition: opacity 0.7s, visibility 0.7s;
+    }
+    .lock.open { opacity: 0; visibility: hidden; }
+    .lock-box { margin: auto; text-align: center; width: min(300px, 100%); }
+    .lock h1 { font-size: 28px; font-weight: normal; font-style: italic; }
+    .lock-msg { margin-top: 8px; min-height: 22px; font-size: 16px; color: #c5d6ee; }
+    .lock-msg.error { color: #ff8a8e; }
+    .slots { display: flex; justify-content: center; gap: 12px; margin: 18px 0 24px; }
+    .slot {
+      width: 52px;
+      height: 60px;
+      border: 2px solid rgba(180, 215, 255, 0.35);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      color: #ffd166;
+    }
+    .slot.filled { border-color: #ffd166; box-shadow: 0 0 14px rgba(255, 209, 102, 0.45); }
+    .slots.shake { animation: shake 0.4s; }
+    .slots.shake .slot { border-color: #ff595e; }
+    @keyframes shake {
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; justify-items: center; }
+    .key {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid rgba(180, 215, 255, 0.3);
+      background: rgba(180, 215, 255, 0.08);
+      color: #f8faff;
+      font: 28px Georgia, serif;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .key:active { background: rgba(255, 209, 102, 0.4); }
+    .key:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .key.text { font-size: 17px; }
+    .key.zero { grid-column: 2; }
+    .hint-btn { margin-top: 4px; padding: 6px 10px; border: 0; background: none; color: #c5d6ee; font: italic 15px Georgia, serif; text-decoration: underline; cursor: pointer; }
+    .hint-btn:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .hint { font-size: 15px; color: #ffd166; }
+    @media (max-height: 750px) {
+      .key { width: 64px; height: 64px; font-size: 25px; }
+      .keypad { gap: 10px; }
+      .slot { height: 54px; }
+      .slots { margin: 12px 0 16px; }
+    }
+    @media (max-height: 620px) {
+      .key { width: 56px; height: 56px; font-size: 23px; }
+      .keypad { gap: 8px; }
+      .slot { height: 48px; }
+      .slots { margin: 10px 0 14px; }
+    }
+
+    /* Vùng chạm ẩn trên cây: không viền, không hiệu ứng */
+    .hotspot { position: fixed; z-index: 7; background: transparent; border-radius: 50%; cursor: default; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+    /* Màn nhập mã thứ hai */
+    .lock2 { z-index: 11; }
+    .lock2:not(.show) { opacity: 0; visibility: hidden; pointer-events: none; }
+    .lock2 .lock-box { width: min(340px, 100%); }
+    .code-input { width: 100%; margin: 14px 0 12px; padding: 12px; border: 2px solid rgba(180, 215, 255, 0.35); border-radius: 12px; background: rgba(180, 215, 255, 0.08); color: #ffd166; font: 24px Georgia, serif; text-align: center; letter-spacing: 3px; }
+    .code-input:focus { outline: none; border-color: #ffd166; box-shadow: 0 0 14px rgba(255, 209, 102, 0.45); }
+    .code-input:disabled { opacity: .45; }
+    .code-input.shake { animation: shake 0.4s; border-color: #ff595e; }
+    .btn { padding: 10px 28px; border-radius: 999px; border: 1px solid #ffd166; background: rgba(255, 209, 102, 0.12); color: #ffd166; font: 18px Georgia, serif; cursor: pointer; }
+    .btn:disabled { opacity: .4; cursor: default; }
+    .btn:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .hint-btn:disabled { opacity: .5; cursor: default; text-decoration: none; }
+    .hint-list { margin-top: 4px; min-height: 4px; }
+    .hint-list p { margin-top: 4px; }
+    .lock2 .back { display: block; margin: 14px auto 0; }
+
+    /* Nhạc nền: nút ♪ góc dưới phải + bảng trình phát */
+    .music-btn { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 12; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(180,215,255,.35); background: rgba(6,11,20,.7); color: #f8faff; font: 20px Georgia, serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .music-btn[hidden] { display: none; }
+    .music-btn[aria-expanded="true"] { border-color: #ffd166; color: #ffd166; }
+    .music-btn:focus-visible, .music-close:focus-visible, .music-tab:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .music-panel { position: fixed; right: 16px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 12; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overflow-y: auto; padding: 10px 10px 12px; border-radius: 16px; border: 1px solid rgba(180,215,255,.3); background: rgba(6,11,20,.95); color: #f8faff; box-shadow: 0 14px 40px rgba(0,0,0,.55); transition: opacity .25s, transform .25s, visibility .25s; }
+    .music-panel:not(.open) { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px); }
+    .music-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px 6px; font: italic 16px Georgia, serif; color: #c5d6ee; }
+    .music-close { width: 32px; height: 32px; border: 0; background: none; color: #c5d6ee; font: 22px Georgia, serif; cursor: pointer; }
+    .music-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .music-tabs:empty { display: none; }
+    .music-tab { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(180,215,255,.3); background: none; color: #c5d6ee; font: 14px Georgia, serif; cursor: pointer; }
+    .music-tab[aria-pressed="true"] { border-color: #ffd166; color: #ffd166; background: rgba(255,209,102,.12); }
+    .music-player iframe { display: block; width: 100%; border: 0; border-radius: 12px; }
+    .music-player audio { display: block; width: 100%; }
+    .music-empty { padding: 6px; font-size: 15px; color: #c5d6ee; }
+    .music-open { margin: 6px 6px 2px; padding: 7px 14px; border-radius: 999px; border: 1px solid #ffd166; background: rgba(255,209,102,.12); color: #ffd166; font: 14px Georgia, serif; cursor: pointer; }
+    .music-open:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    /* Đang ở màn nhập mã thứ hai thì ẩn nút nhạc (iframe vẫn chạy ngầm) */
+    body:has(.lock2.show) .music-btn, body:has(.lock2.show) .music-panel { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) { .music-panel { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="lock" id="lock">
+    <div class="lock-box">
+      <h1>Món quà Giáng Sinh</h1>
+      <p class="lock-msg" id="lockMsg" aria-live="polite">Nhập mật khẩu để mở</p>
+      <button type="button" class="hint-btn" id="hintBtn" aria-expanded="false" aria-controls="hint">Xem gợi ý</button>
+      <p class="hint" id="hint" hidden>Một ngày đáng nhớ: 2 số ngày, 2 số tháng</p>
+      <div class="slots" id="slots">
+        <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+      </div>
+      <div class="keypad" id="keypad">
+        <button type="button" class="key" data-key="1">1</button>
+        <button type="button" class="key" data-key="2">2</button>
+        <button type="button" class="key" data-key="3">3</button>
+        <button type="button" class="key" data-key="4">4</button>
+        <button type="button" class="key" data-key="5">5</button>
+        <button type="button" class="key" data-key="6">6</button>
+        <button type="button" class="key" data-key="7">7</button>
+        <button type="button" class="key" data-key="8">8</button>
+        <button type="button" class="key" data-key="9">9</button>
+        <button type="button" class="key zero" data-key="0">0</button>
+        <button type="button" class="key text" data-key="del">Xóa</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="toggle" id="toggle" hidden>⇄</button>
+  <div class="hotspot" id="hotspot" aria-hidden="true" hidden></div>
+  <button type="button" class="music-btn" id="musicBtn" aria-label="Mở trình phát nhạc" aria-expanded="false" aria-controls="musicPanel" title="Nhạc" hidden>♪</button>
+  <div class="music-panel" id="musicPanel" role="region" aria-label="Trình phát nhạc">
+    <div class="music-head">
+      <span>Nhạc nền</span>
+      <button type="button" class="music-close" id="musicClose" aria-label="Đóng trình phát nhạc">×</button>
+    </div>
+    <div class="music-tabs" id="musicTabs"></div>
+    <div class="music-player" id="musicPlayer"></div>
+  </div>
+  <div class="lock lock2" id="lock2" role="dialog" aria-modal="true" aria-labelledby="lock2Title">
+    <div class="lock-box">
+      <h1 id="lock2Title">Còn một điều nữa…</h1>
+      <p class="lock-msg" id="lock2Msg" aria-live="polite">Nhập mật khẩu để mở lời nhắn</p>
+      <button type="button" class="hint-btn" id="hint2Btn">Xem gợi ý</button>
+      <div class="hint hint-list" id="hint2List"></div>
+      <form id="codeForm" autocomplete="off">
+        <input class="code-input" id="codeInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Mật khẩu thứ hai" />
+        <button type="submit" class="btn" id="codeSubmit">Mở</button>
+      </form>
+      <button type="button" class="hint-btn back" id="lock2Back">Quay lại</button>
+    </div>
+  </div>
+  <div class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+    <div class="paper">
+      <button type="button" class="paper-close" id="letterClose" aria-label="Đóng thiệp">×</button>
+      <h2 id="letterTitle">Merry Christmas</h2>
+      <!-- Viết lời chúc của bạn vào bên trong thẻ bên dưới -->
+      <div class="paper-body" id="letterBody">
+        <p>Viết lời chúc Giáng Sinh của bạn ở đây...</p>
+      </div>
+    </div>
+  </div>
+  <canvas id="scene"></canvas>
+  <canvas id="church" role="img" aria-label="Nhà thờ Đức Bà lên đèn đón Giáng Sinh"></canvas>
+
+  <script>
+    // ================== CẤU HÌNH NHẠC (thêm nhạc ở đây) ==================
+    // Mỗi bài là một dòng { title, url }. Thêm bài mới = thêm một dòng, nhớ dấu phẩy cuối dòng.
+    // url có thể là:
+    //  - Link Spotify (bài hát, album, playlist): dán thẳng link "Chia sẻ > Sao chép liên kết".
+    //  - Đường dẫn file âm thanh (.mp3, .m4a, .ogg), ví dụ "nhac/giang-sinh.mp3", để file cạnh index.html.
+    // Tùy chọn: height (chiều cao khung/cửa sổ Spotify; 352 = có ảnh bìa, 152 = gọn).
+    // Trên máy tính, bài Spotify mở trong CỬA SỔ NHỎ riêng (popup); trên điện thoại hoặc khi popup bị chặn
+    // thì dùng khung nhúng trong bảng nhạc. File .mp3 luôn phát ngay trong bảng nhạc.
+    const MUSIC = [
+      { title: "Bài 1", url: "https://open.spotify.com/track/2IprIjGNRlj3TfqUWCAo0C" },
+      // { title: "Bài 2", url: "https://open.spotify.com/track/DÁN_ID_VÀO_ĐÂY", height: 152 },
+      // { title: "Playlist Giáng Sinh", url: "https://open.spotify.com/playlist/DÁN_ID_VÀO_ĐÂY" },
+      // { title: "File của tôi", url: "nhac/ten-bai.mp3" },
+    ];
+    // =====================================================================
+
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+
+    let width, height, cx, cy, scale;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cx = width * 0.52;
+      cy = height * 0.54;
+      scale = Math.min(width, height) * 0.62;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Tạo các hạt tạo nên tán cây thông (hình nón phân tầng)
+    const foliageParticles = [];
+    const totalFoliage = 2600;
+    const palette = [
+      "#2ecc71", "#27ae60", "#58d68d", "#82e0aa",
+      "#f7dc6f", "#f5b041", "#e74c3c", "#aed6f1"
+    ];
+
+    for (let i = 0; i < totalFoliage; i++) {
+      const t = Math.pow(Math.random(), 0.78); // 0 = đỉnh cây, 1 = đáy cây
+      const tiers = 7;
+      const tierWave = Math.abs(Math.sin(t * Math.PI * tiers)) * 0.14;
+      const maxRadius = (t * 0.42 + tierWave) * (0.65 + 0.35 * Math.random());
+      const angle = Math.random() * Math.PI * 2;
+      const r = maxRadius * Math.sqrt(Math.random());
+
+      // Chọn màu: chủ yếu xanh lá, xen kẽ đèn vàng / đỏ / xanh băng
+      const roll = Math.random();
+      let color;
+      if (roll < 0.72) color = palette[Math.floor(Math.random() * 4)];
+      else if (roll < 0.88) color = "#ffd166";
+      else if (roll < 0.95) color = "#ff595e";
+      else color = "#d8f3ff";
+
+      foliageParticles.push({
+        yNorm: t,
+        r,
+        angle,
+        color,
+        size: roll >= 0.72 ? 2.1 + Math.random() * 1.8 : 1.1 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 1.5 + Math.random() * 3
+      });
+    }
+
+    // Dải hạt xoắn ốc quấn quanh cây
+    const spiralParticles = [];
+    const spiralCount = 520;
+    for (let i = 0; i < spiralCount; i++) {
+      const t = i / spiralCount;
+      const angle = t * Math.PI * 11;
+      const r = t * 0.44 + 0.02;
+      spiralParticles.push({
+        yNorm: t,
+        r,
+        angle,
+        color: i % 5 === 0 ? "#ffe599" : "#fff7d6",
+        size: i % 5 === 0 ? 2.4 : 1.35,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Hạt tuyết / bụi sáng nền
+    const ambientDots = [];
+    for (let i = 0; i < 320; i++) {
+      ambientDots.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.6 + Math.random() * 1.8,
+        alpha: 0.15 + Math.random() * 0.65,
+        vy: 0.008 + Math.random() * 0.02,
+        vx: (Math.random() - 0.5) * 0.012
+      });
+    }
+
+    function project3D(x, y, z, rotY) {
+      const cos = Math.cos(rotY);
+      const sin = Math.sin(rotY);
+      const rx = x * cos - z * sin;
+      const rz = x * sin + z * cos;
+      const fov = 1.65;
+      const depth = fov / (fov + rz + 0.75);
+      return {
+        sx: cx + rx * scale * depth,
+        sy: cy + y * scale * depth,
+        depth,
+        rz
+      };
+    }
+
+    function drawStar(x, y, radius, spikes, time) {
+      const pulse = 1 + Math.sin(time * 4) * 0.12;
+      const outerR = radius * pulse;
+      const innerR = outerR * 0.42;
+
+      ctx.save();
+      const glow = ctx.createRadialGradient(x, y, 1, x, y, outerR * 3.4);
+      glow.addColorStop(0, "rgba(255, 244, 180, 0.95)");
+      glow.addColorStop(0.35, "rgba(255, 200, 70, 0.45)");
+      glow.addColorStop(1, "rgba(255, 180, 40, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, outerR * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const rad = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / spikes - Math.PI / 2;
+        const px = x + Math.cos(a) * rad;
+        const py = y + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#fff3b0";
+      ctx.shadowColor = "#ffd166";
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    let startTime = 0, treeFrame = 0, churchFrame = 0, scene = "", autoNext = true, lastTime = 0;
+
+    // Tiến độ tụ hình: 0 = còn bay rải rác, 1 = đã vào đúng chỗ
+    function gather(t, delay, duration) {
+      const k = Math.max(0, Math.min(1, (t - delay) / duration));
+      return k * k * (3 - 2 * k);
+    }
+    // Vị trí một hạt của cây: xoắn từ ngoài vào
+    function treePoint(p, t, rotY) {
+      const seed = p.phase / 6.28;
+      const q = 1 - gather(t, (1 - p.yNorm) * 2 + seed, 2.5);
+      const a = p.angle + q * (3 + seed * 3);
+      const r = p.r + q * (0.25 + seed * 0.4);
+      const y = -0.45 + p.yNorm * 0.9 + q * (((seed * 7.31) % 1) - 0.5) * 0.9;
+      return project3D(Math.cos(a) * r, y, Math.sin(a) * r, rotY);
+    }
+
+    function render(now) {
+      const tSec = (now - startTime) * 0.001;
+      // thời gian thật giữa 2 khung hình; chặn trên để tuyết không nhảy sau khi đổi tab
+      const dt = Math.max(0, Math.min(0.05, (now - lastTime) * 0.001));
+      lastTime = now;
+      ctx.clearRect(0, 0, width, height);
+
+      // Nền ánh sáng tỏa dưới chân cây
+      const groundGlow = ctx.createRadialGradient(cx, cy + scale * 0.46, 6, cx, cy + scale * 0.46, scale * 0.72);
+      groundGlow.addColorStop(0, "rgba(110, 175, 255, 0.22)");
+      groundGlow.addColorStop(0.5, "rgba(45, 95, 165, 0.08)");
+      groundGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = groundGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      // Tuyết / hạt bụi nền
+      for (const d of ambientDots) {
+        d.y += d.vy * dt;
+        d.x += d.vx * dt;
+        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
+        if (d.x < -0.05) d.x = 1.05;
+        if (d.x > 1.05) d.x = -0.05;
+
+        ctx.fillStyle = `rgba(220, 238, 255, ${d.alpha})`;
+        ctx.beginPath();
+        ctx.arc(d.x * width, d.y * height, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const rotY = tSec * 0.45;
+      const drawList = [];
+
+      // Tán cây
+      for (const p of foliageParticles) {
+        const proj = treePoint(p, tSec, rotY);
+        const twinkle = 0.55 + 0.45 * Math.sin(tSec * p.twinkleSpeed + p.phase);
+
+        drawList.push({
+          z: proj.rz,
+          sx: proj.sx,
+          sy: proj.sy,
+          radius: p.size * proj.depth * (0.85 + 0.25 * twinkle),
+          color: p.color,
+          alpha: twinkle
+        });
+      }
+
+      // Dải xoắn ốc
+      for (const s of spiralParticles) {
+        const proj = treePoint(s, tSec, rotY);
+        const pulse = 0.65 + 0.35 * Math.sin(tSec * 3.5 + s.phase);
+
+        drawList.push({
+          z: proj.rz,
+          sx: proj.sx,
+          sy: proj.sy,
+          radius: s.size * proj.depth,
+          color: s.color,
+          alpha: pulse
+        });
+      }
+
+      // Vẽ từ xa tới gần để đúng chiều sâu 3D
+      drawList.sort((a, b) => b.z - a.z);
+
+      ctx.save();
+      for (const item of drawList) {
+        ctx.globalAlpha = Math.max(0.1, Math.min(1, item.alpha));
+        ctx.fillStyle = item.color;
+        ctx.beginPath();
+        ctx.arc(item.sx, item.sy, Math.max(0.5, item.radius), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Ngôi sao trên đỉnh cây
+      const starTop = project3D(0, -0.49, 0, rotY);
+      ctx.save();
+      ctx.globalAlpha = gather(tSec, 3.8, 1.5); // ngôi sao hiện sau cùng
+      drawStar(starTop.sx, starTop.sy, Math.max(10, scale * 0.05), 5, tSec);
+      ctx.restore();
+
+      treeFrame = requestAnimationFrame(render);
+    }
+
+    // ===== Nhà thờ Đức Bà bằng chấm sáng, xoay 360° (đơn vị: mét; dài 93, rộng 35,5, cao 60,5) =====
+    const church = document.getElementById("church");
+    const cc = church.getContext("2d");
+    const SHOW_SECONDS = 24; // một vòng xoay (gồm khoảng 7 giây tụ hình) rồi sang cây thông
+    let churchStart = 0;
+
+    const dots = [];
+    const WHITE = "#eaf6ff", ICE = "#8fd0ff", GOLD = "#ffd166", BRICK = "#c4553f", GREEN = "#3ddc84", BLUE = "#4d6bff", RED = "#ff5570", VIOLET = "#a66bff";
+    const STRIPES = [BLUE, GREEN, BLUE, RED, VIOLET, GREEN];
+    const stripe = (p) => STRIPES[Math.abs(Math.floor((p[2] + (Math.abs(p[2] - 5) < 7 ? p[0] : 0)) / 2.2)) % STRIPES.length];
+    const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    function dot(p, color, size, n) {
+      dots.push({ x: p[0], y: p[1], z: p[2] + 7, color, size, n, phase: Math.random() * 6.28 });
+    }
+    function line(a, b, color, n, gap = 0.9, size = 0.42) {
+      const k = Math.max(1, Math.round(dist(a, b) / gap));
+      for (let i = 0; i <= k; i++) dot(mix(a, b, i / k), color, size, n);
+    }
+    // Một mặt phẳng 4 góc: phủ chấm và viền đèn. "inside" là điểm nằm trong khối để tính hướng mặt
+    function face(A, B, C, D, color, inside, edge = ICE) {
+      const u = C.map((v, i) => v - A[i]), v = D.map((q, i) => q - B[i]);
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const len = Math.hypot(...n) || 1;
+      const out = n.reduce((s, q, i) => s + q * (A[i] + C[i] - 2 * inside[i]), 0) < 0 ? -1 : 1;
+      n = n.map((q) => q * out / len);
+      const nu = Math.ceil(Math.max(dist(A, B), dist(D, C)) / 1.25);
+      const nv = Math.ceil(Math.max(dist(A, D), dist(B, C)) / 1.25);
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        const p = mix(mix(A, B, i / nu), mix(D, C, i / nu), j / nv);
+        dot(p, typeof color === "function" ? color(p) : color, 0.34, n);
+      }
+      [[A, B], [B, C], [C, D], [D, A]].forEach(([a, b]) => line(a, b, edge, n));
+    }
+    // Khối hộp 4 mặt tường
+    function walls(x1, x2, z1, z2, h) {
+      const mid = [(x1 + x2) / 2, h / 2, (z1 + z2) / 2];
+      const c = [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
+      c.forEach(([x, z], i) => {
+        const [x3, z3] = c[(i + 1) % 4];
+        face([x, 0, z], [x3, 0, z3], [x3, h, z3], [x, h, z], BRICK, mid);
+      });
+    }
+    // Cửa vòm: o = chân cửa, n = hướng mặt tường
+    function arch(o, n, w, h, color = GOLD) {
+      const at = (s, y) => [o[0] - n[2] * s + n[0] * 0.3, o[1] + y, o[2] + n[0] * s + n[2] * 0.3];
+      const r = w / 2;
+      for (let s = -r + 0.5; s < r; s += 0.75)
+        for (let y = 0.4; y < h - r + Math.sqrt(r * r - s * s); y += 0.8) dot(at(s, y), color, 0.4, n);
+      line(at(-r, 0), at(-r, h - r), WHITE, n, 0.7);
+      line(at(r, 0), at(r, h - r), WHITE, n, 0.7);
+      for (let i = 0; i <= 10; i++) {
+        const a = Math.PI * i / 10;
+        dot(at(Math.cos(a) * r, h - r + Math.sin(a) * r), WHITE, 0.42, n);
+      }
+    }
+    // Cửa sổ hoa hồng
+    function rose(o, n, r) {
+      for (let ring = 0; ring <= 4; ring++) {
+        const rr = r * ring / 4, k = ring * 9 || 1;
+        for (let i = 0; i < k; i++) {
+          const a = i / k * Math.PI * 2, s = Math.cos(a) * rr;
+          dot([o[0] - n[2] * s + n[0] * 0.4, o[1] + Math.sin(a) * rr, o[2] + n[0] * s + n[2] * 0.4],
+            ring === 4 ? WHITE : [GOLD, RED, ICE, GREEN][(i + ring) % 4], 0.46, n);
+        }
+      }
+    }
+
+    // Hai tháp chuông ở mặt tiền, chóp nhọn 8 cạnh
+    for (const x of [-11, 11]) {
+      walls(x - 5, x + 5, -46.5, -36.5, 36);
+      const c = [x, 36, -41.5];
+      for (let i = 0; i < 8; i++) {
+        const a = (i + 0.5) * Math.PI / 4, b = a + Math.PI / 4;
+        const p = [x + Math.cos(a) * 5.3, 36, -41.5 + Math.sin(a) * 5.3];
+        const q = [x + Math.cos(b) * 5.3, 36, -41.5 + Math.sin(b) * 5.3];
+        face(p, q, [x, 58, -41.5], [x, 58, -41.5], i % 2 ? BLUE : ICE, c, WHITE);
+      }
+      line([x, 58, -41.5], [x, 60.5, -41.5], WHITE, null, 0.4);
+      line([x - 1, 59.5, -41.5], [x + 1, 59.5, -41.5], WHITE, null, 0.4);
+      for (const [o, n] of [[[x, 0, -46.5], [0, 0, -1]], [[x - 5, 0, -41.5], [-1, 0, 0]], [[x + 5, 0, -41.5], [1, 0, 0]]]) {
+        for (const s of [-1.8, 1.8]) {
+          const p = [o[0] - n[2] * s, 0, o[2] + n[0] * s];
+          arch([p[0], 27, p[2]], n, 2.4, 7, ICE);
+          arch([p[0], 15, p[2]], n, 2.2, 6);
+        }
+        arch(o, n, 4.4, 9);
+      }
+      for (const y of [13, 25]) line([x - 5, y, -46.8], [x + 5, y, -46.8], WHITE, [0, 0, -1]);
+    }
+    // Mặt tiền giữa
+    const front = [0, 0, -1];
+    face([-6, 0, -45], [6, 0, -45], [6, 26, -45], [-6, 26, -45], BRICK, [0, 13, -40]);
+    face([-6, 26, -45], [6, 26, -45], [0, 34, -45], [0, 34, -45], BRICK, [0, 28, -40], WHITE);
+    line([0, 34, -45], [0, 37, -45], WHITE, null, 0.5);
+    line([-1, 36, -45], [1, 36, -45], WHITE, null, 0.5);
+    arch([0, 0, -45], front, 5.6, 11);
+    rose([0, 19.5, -45], front, 4.2);
+
+    // Gian giữa và mái dốc sọc LED
+    for (const s of [-1, 1]) {
+      face([8 * s, 0, -37], [8 * s, 0, 31.5], [8 * s, 23, 31.5], [8 * s, 23, -37], BRICK, [0, 10, 0]);
+      face([8 * s, 23, -45], [8 * s, 23, 31.5], [0, 31, 31.5], [0, 31, -45], stripe, [0, 20, 0]);
+      // Hành lang hai bên
+      face([15 * s, 0, -36.5], [15 * s, 0, 31.5], [15 * s, 12, 31.5], [15 * s, 12, -36.5], BRICK, [0, 6, 0]);
+      face([15 * s, 12, -36.5], [15 * s, 12, 31.5], [8 * s, 18, 31.5], [8 * s, 18, -36.5], stripe, [0, 0, 0]);
+      for (let z = -32; z <= 28; z += 5.5) {
+        if (z > -5 && z < 15) continue;
+        arch([15 * s, 2, z], [s, 0, 0], 2.6, 7);
+        arch([8 * s, 18.3, z], [s, 0, 0], 2, 4, ICE);
+      }
+      // Cánh ngang (rộng nhất: 35,5 m)
+      const x = 17.75 * s, side = [s, 0, 0], inside = [0, 10, 5];
+      face([x, 0, -2], [x, 0, 12], [x, 22, 12], [x, 22, -2], BRICK, inside);
+      face([x, 22, -2], [x, 22, 12], [x, 31, 5], [x, 31, 5], BRICK, inside, WHITE);
+      for (const [z, q] of [[-2, -1], [12, 1]]) {
+        face([8 * s, 0, z], [x, 0, z], [x, 22, z], [8 * s, 22, z], BRICK, inside);
+        face([0, 31, 5], [x, 31, 5], [x, 22, z], [0, 22, z], stripe, [0, 18, 5 - q]);
+      }
+      rose([x, 18, 5], side, 3.6);
+      for (const z of [1, 5, 9]) arch([x, 0, z], side, 2.8, z === 5 ? 9 : 7);
+    }
+    // Hậu cung bán nguyệt
+    for (let i = 0; i < 7; i++) {
+      const at = (j, r, y) => [Math.cos(j * Math.PI / 7) * r, y, 31.5 + Math.sin(j * Math.PI / 7) * r];
+      const mid = [0, 6, 31.5], col = STRIPES[i % 6];
+      face(at(i, 15, 0), at(i + 1, 15, 0), at(i + 1, 15, 12), at(i, 15, 12), BRICK, mid);
+      face(at(i, 15, 12), at(i + 1, 15, 12), at(i + 1, 8, 17), at(i, 8, 17), col, [0, 0, 31.5]);
+      face(at(i, 8, 17), at(i + 1, 8, 17), at(i + 1, 8, 23), at(i, 8, 23), BRICK, mid);
+      face(at(i, 8, 23), at(i + 1, 8, 23), [0, 31, 31.5], [0, 31, 31.5], col, mid);
+      const a = (i + 0.5) * Math.PI / 7, n = [Math.cos(a), 0, Math.sin(a)];
+      arch([n[0] * 14.6, 2, 31.5 + n[2] * 14.6], n, 2.4, 7);
+    }
+
+    // Sân vườn phía trước: hàng rào đèn, bụi cây, hang đá, tượng Đức Mẹ
+    const fence = [[-20, 1, -47], [-20, 1, -62], [20, 1, -62], [20, 1, -47]];
+    for (let i = 1; i < fence.length; i++) line(fence[i - 1], fence[i], ICE, null, 0.8);
+    function bush(x, z, r, h, colors, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * 6.28, k = Math.random();
+        dot([x + Math.cos(a) * r * (1 - k * 0.7), k * h, z + Math.sin(a) * r * (1 - k * 0.7)], colors[i % colors.length], 0.4);
+      }
+    }
+    for (let x = -18; x <= 18; x += 4) if (Math.abs(x) > 3) bush(x, -60, 1.6, 2.5, [WHITE, ICE, GREEN], 45);
+    for (const x of [-17, 17]) for (const z of [-55, -50]) bush(x, z, 2, 5, [WHITE, ICE], 80);
+    bush(10, -54, 4, 5, [GREEN, GOLD, GREEN], 220);
+    bush(-9, -54, 3, 3, [GREEN, WHITE], 100);
+    line([0, 0, -56], [0, 5, -56], BRICK, null, 0.5, 0.7);
+    line([0, 5, -56], [0, 9, -56], WHITE, null, 0.35, 0.7);
+    // Bệ tròn xoay
+    for (const r of [61, 63]) for (let i = 0; i < 260; i++) {
+      const a = i / 260 * Math.PI * 2;
+      dot([Math.cos(a) * r, 0, Math.sin(a) * r - 7], i % 6 ? "#4a6fa5" : WHITE, 0.4);
+    }
+
+    const snow = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.6, v: 0.02 + Math.random() * 0.04 }));
+
+    function drawChurch(now) {
+      const t = Math.max(0, (now - churchStart) / 1000);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (church.width !== Math.round(width * dpr) || church.height !== Math.round(height * dpr)) {
+        church.width = Math.round(width * dpr);
+        church.height = Math.round(height * dpr);
+      }
+      cc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cc.clearRect(0, 0, width, height);
+
+      cc.fillStyle = "rgba(220,238,255,0.55)";
+      for (const d of snow) {
+        cc.beginPath();
+        cc.arc(d.x * width, ((d.y + t * d.v) % 1) * height, d.r, 0, Math.PI * 2);
+        cc.fill();
+      }
+
+      // Góc nhìn như ảnh mẫu: chéo mặt tiền 50°, nhìn từ trên xuống 24°, rồi xoay đều
+      const yaw = 50 * Math.PI / 180 + t * Math.PI * 2 / SHOW_SECONDS;
+      const cos = Math.cos(yaw), sin = Math.sin(yaw), cp = Math.cos(0.42), sp = Math.sin(0.42);
+      const s = Math.min(width / 132, height * 0.88 / 105);
+      const ox = width / 2, oy = (height * 0.92 - 100 * s) / 2 + 70 * s;
+
+      cc.globalCompositeOperation = "lighter";
+      for (const d of dots) {
+        const seed = d.phase / 6.28, seed2 = (seed * 7.31) % 1;
+        const p = gather(t, Math.max(0, d.y) / 24 + seed2 * 1.5, 2.8); // chân tụ trước, đỉnh tụ sau
+        const q = 1 - p;
+        const turn = q * (3 + seed * 3), k = 1 + q * (0.4 + seed);
+        const tc = Math.cos(turn), ts = Math.sin(turn);
+        const x = (d.x * tc - d.z * ts) * k, z = (d.x * ts + d.z * tc) * k;
+        const y = d.y + q * (seed2 * 60 - 15);
+        const rx = x * cos + z * sin, rz = z * cos - x * sin;
+        const f = 280 / (280 + rz * cp - y * sp);
+        let a = Math.min(1, t * 1.5) * (0.5 + 0.5 * p) * (0.75 + 0.25 * Math.sin(t * 4 + d.phase));
+        if (d.n) { // mặt quay ra sau thì mờ dần khi đã vào chỗ
+          const nz = d.n[2] * cos - d.n[0] * sin;
+          if (nz * cp - d.n[1] * sp > 0.05) a *= 1 - 0.93 * p;
+        }
+        else if (d.y < 20) { // hàng rào, bụi cây, tượng, bệ tròn: dịu dần khi ra phía sau
+          a *= 1 - 0.6 * p * Math.max(0, Math.min(1, rz / 30));
+        }
+        const px = ox + rx * s * f, py = oy - (y * cp + rz * sp) * s * f;
+        const r = Math.max(0.55, d.size * s * f * 0.85);
+        cc.fillStyle = d.color;
+        cc.globalAlpha = a;
+        cc.beginPath();
+        cc.arc(px, py, r, 0, Math.PI * 2);
+        cc.fill();
+        if (d.color === WHITE && a > 0.5) { // quầng sáng cho dây đèn trắng
+          cc.globalAlpha = 0.1;
+          cc.fillRect(px - r * 2, py - r * 2, r * 4, r * 4);
+        }
+      }
+      cc.globalAlpha = 1;
+      cc.globalCompositeOperation = "source-over";
+
+      churchFrame = requestAnimationFrame(drawChurch);
+      if (autoNext && t > SHOW_SECONDS) show("tree");
+    }
+
+    // Chuyển cảnh: mỗi lần vào, các chấm tụ lại từ đầu
+    function show(name) {
+      if (name === scene) return;
+      scene = name;
+      cancelAnimationFrame(treeFrame);
+      cancelAnimationFrame(churchFrame);
+      const now = performance.now();
+      church.classList.toggle("fade", name !== "church");
+      canvas.style.visibility = name === "message" ? "hidden" : "visible";
+      hotspot.hidden = name !== "tree";
+      toggle.hidden = name === "message";
+      if (name !== "tree") closeLock2();
+      letter.classList.toggle("open", name === "message");
+      if (name === "message") document.getElementById("letterClose").focus();
+      if (name === "message") {
+        autoNext = false; // cảnh lời nhắn không chạy hoạt ảnh
+      } else if (name === "church") {
+        churchStart = now;
+        churchFrame = requestAnimationFrame(drawChurch);
+      } else {
+        autoNext = false;
+        startTime = lastTime = now;
+        treeFrame = requestAnimationFrame(render);
+      }
+      const label = name === "church" ? "Chuyển sang cây thông" : "Chuyển sang nhà thờ";
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+    }
+    const toggle = document.getElementById("toggle");
+    toggle.addEventListener("click", () => {
+      autoNext = false; // người xem tự chọn thì không tự chuyển nữa
+      show(scene === "church" ? "tree" : "church");
+    });
+    church.addEventListener("click", () => {
+      if (performance.now() - churchStart > 1000) show("tree");
+    });
+    window.addEventListener("keydown", (e) => {
+      if (scene === "church" && !e.target.closest?.("button") && (e.key === "Enter" || e.key === " ")) show("tree");
+    });
+
+    // ===== Trang ẩn: chạm vùng vô hình trên cây -> nhập mã thứ hai -> lời nhắn =====
+    const letter = document.getElementById("letter");
+    const hotspot = document.getElementById("hotspot");
+
+    // Vị trí vùng ẩn so với tâm cây (tỉ lệ theo kích thước cây). Muốn dời chỗ thì đổi dx, dy:
+    // dx > 0 sang phải, dy > 0 xuống dưới; size là độ lớn vùng chạm (tối thiểu 44px).
+    const HOTSPOT = { dx: 0.08, dy: 0.14, size: 0.1 };
+    function placeHotspot() {
+      const size = Math.max(44, scale * HOTSPOT.size);
+      hotspot.style.width = hotspot.style.height = size + "px";
+      hotspot.style.left = cx + scale * HOTSPOT.dx - size / 2 + "px";
+      hotspot.style.top = cy + scale * HOTSPOT.dy - size / 2 + "px";
+    }
+    window.addEventListener("resize", placeHotspot);
+    placeHotspot();
+
+    // Mật khẩu thứ hai, gợi ý và quy tắc khóa
+    const SECRET = "zmist";
+    const HINTS = [
+      "Từ khóa có 4 chữ cái.",
+      "Có từ cuối cùng trong bảng chữ cái.",
+      "Đây là một loại quả.",
+      "Từ cộng với trái cây, rồi lai lái."
+    ];
+    const FAILS_PER_LOCK = 3;   // sai bấy nhiêu lần thì bị khóa
+    const BASE_LOCK_MIN = 5;    // lần khóa đầu: 5 phút, các lần sau nhân đôi
+    const MAX_LOCK_MIN = 120;   // trần thời gian khóa
+    const STORE_KEY = "xmasLock2"; // chỉ lưu số lần sai và mốc hết khóa, KHÔNG lưu trạng thái đã mở
+
+    const lock2 = document.getElementById("lock2");
+    const lock2Msg = document.getElementById("lock2Msg");
+    const codeForm = document.getElementById("codeForm");
+    const codeInput = document.getElementById("codeInput");
+    const codeSubmit = document.getElementById("codeSubmit");
+    const hint2Btn = document.getElementById("hint2Btn");
+    const hint2List = document.getElementById("hint2List");
+    const LOCK2_DEFAULT = "Nhập mật khẩu để mở lời nhắn";
+
+    let lockState = { fails: 0, level: 0, until: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved) {
+        lockState.fails = Math.max(0, Number(saved.fails) || 0);
+        lockState.level = Math.max(0, Number(saved.level) || 0);
+        lockState.until = Math.min(Number(saved.until) || 0, Date.now() + MAX_LOCK_MIN * 60000);
+      }
+    } catch (e) {}
+    function saveLock() { try { localStorage.setItem(STORE_KEY, JSON.stringify(lockState)); } catch (e) {} }
+
+    function setMsg(text, error) {
+      lock2Msg.textContent = text;
+      lock2Msg.classList.toggle("error", !!error);
+    }
+    function fmt(ms) {
+      const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+      const two = (n) => String(n).padStart(2, "0");
+      return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+    }
+
+    let lockTick = 0, hintsShown = 0;
+    // Cập nhật trạng thái khóa; trả về true nếu đang bị khóa
+    function renderLock() {
+      const left = lockState.until - Date.now();
+      const locked = left > 0;
+      codeInput.disabled = codeSubmit.disabled = locked;
+      if (locked) {
+        setMsg(`Nhập sai quá nhiều lần. Thử lại sau ${fmt(left)}`, true);
+        if (!lockTick) lockTick = setInterval(renderLock, 500);
+      } else if (lockTick) {
+        clearInterval(lockTick);
+        lockTick = 0;
+        lockState.until = 0;
+        saveLock();
+        setMsg(LOCK2_DEFAULT, false);
+        if (lock2.classList.contains("show")) codeInput.focus();
+      }
+      return locked;
+    }
+
+    function openLock2() {
+      if (scene !== "tree") return;
+      lock2.classList.add("show");
+      document.getElementById("hint2Btn").hidden = false;
+      if (!renderLock()) setTimeout(() => codeInput.focus(), 50);
+    }
+    function closeLock2() {
+      if (!lock2.classList.contains("show")) return;
+      lock2.classList.remove("show");
+      codeInput.blur();
+      codeInput.value = "";
+    }
+    hotspot.addEventListener("click", openLock2);
+    document.getElementById("lock2Back").addEventListener("click", closeLock2);
+
+    hint2Btn.addEventListener("click", () => {
+      if (hintsShown >= HINTS.length) return;
+      const p = document.createElement("p");
+      p.textContent = `${hintsShown + 1}. ${HINTS[hintsShown]}`;
+      hint2List.appendChild(p);
+      hintsShown++;
+      hint2Btn.textContent = hintsShown < HINTS.length ? "Gợi ý tiếp theo" : "Đã hiện hết gợi ý";
+      hint2Btn.disabled = hintsShown >= HINTS.length;
+    });
+
+    codeForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (renderLock()) return;
+      const value = codeInput.value.trim().toLowerCase();
+      if (!value) return;
+      if (value === SECRET) {
+        lockState = { fails: 0, level: 0, until: 0 };
+        saveLock();
+        setMsg(LOCK2_DEFAULT, false);
+        show("message");
+        return;
+      }
+      codeInput.value = "";
+      codeInput.classList.add("shake");
+      setTimeout(() => codeInput.classList.remove("shake"), 500);
+      lockState.fails++;
+      if (lockState.fails >= FAILS_PER_LOCK) {
+        const minutes = Math.min(MAX_LOCK_MIN, BASE_LOCK_MIN * Math.pow(2, lockState.level));
+        lockState.level++;
+        lockState.fails = 0;
+        lockState.until = Date.now() + minutes * 60000;
+        saveLock();
+        renderLock();
+      } else {
+        saveLock();
+        setMsg(`Sai rồi, còn ${FAILS_PER_LOCK - lockState.fails} lần thử trước khi bị khóa`, true);
+      }
+    });
+
+    // Rời trang lời nhắn thì quay lại cây thông (lần sau muốn xem lại phải nhập mã lại)
+    function leaveMessage() { if (scene === "message") show("tree"); }
+    document.getElementById("letterClose").addEventListener("click", leaveMessage);
+    letter.addEventListener("click", (e) => { if (e.target === letter) leaveMessage(); });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (lock2.classList.contains("show")) closeLock2();
+      else if (musicPanel.classList.contains("open")) setMusicOpen(false);
+      else leaveMessage();
+    });
+    // Nếu trang vừa tải mà vẫn đang trong thời gian khóa thì đếm ngược sẽ chạy khi mở màn nhập mã
+
+    // Khóa mật khẩu
+    const PASSWORD = "1104";
+    const lock = document.getElementById("lock");
+    const lockMsg = document.getElementById("lockMsg");
+    const slots = document.getElementById("slots");
+    let input = "";
+    let busy = false;
+
+    function showSlots() {
+      [...slots.children].forEach((slot, i) => {
+        slot.textContent = i < input.length ? "●" : "";
+        slot.classList.toggle("filled", i < input.length);
+      });
+    }
+
+    function press(key) {
+      if (busy || lock.classList.contains("open")) return;
+      if (key === "del") {
+        input = input.slice(0, -1);
+      } else {
+        input += key;
+        lockMsg.textContent = "Nhập mật khẩu để mở";
+        lockMsg.classList.remove("error");
+      }
+      showSlots();
+      if (input.length < PASSWORD.length) return;
+
+      busy = true;
+      setTimeout(() => {
+        if (input === PASSWORD) {
+          lock.classList.add("open");
+          document.activeElement.blur();
+          toggle.hidden = false;
+          musicBtn.hidden = false;
+          show("church");
+          return;
+        }
+        lockMsg.textContent = "Sai mật khẩu, bạn thử lại nhé";
+        lockMsg.classList.add("error");
+        slots.classList.add("shake");
+        setTimeout(() => {
+          slots.classList.remove("shake");
+          input = "";
+          busy = false;
+          showSlots();
+        }, 500);
+      }, 200);
+    }
+
+    const hintBtn = document.getElementById("hintBtn");
+    hintBtn.addEventListener("click", () => {
+      const hint = document.getElementById("hint");
+      hint.hidden = !hint.hidden;
+      hintBtn.setAttribute("aria-expanded", String(!hint.hidden));
+      hintBtn.textContent = hint.hidden ? "Xem gợi ý" : "Ẩn gợi ý";
+    });
+
+    document.getElementById("keypad").addEventListener("click", (e) => {
+      const button = e.target.closest("button");
+      if (button) press(button.dataset.key);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") press("del");
+    });
+
+    // ===== Trình phát nhạc =====
+    // Bài Spotify trên máy tính: mở trong cửa sổ nhỏ riêng (cửa sổ cấp cao nhất nên Spotify nhận
+    // đăng nhập của người xem, nghe được đủ bài). Cửa sổ này độc lập với trang thiệp nên đổi cảnh
+    // nhạc vẫn chạy. Điện thoại / popup bị chặn: dùng khung nhúng trong bảng nhạc như trước.
+    const musicBtn = document.getElementById("musicBtn");
+    const musicPanel = document.getElementById("musicPanel");
+    const musicTabs = document.getElementById("musicTabs");
+    const musicPlayer = document.getElementById("musicPlayer");
+    let musicIndex = -1;   // bài đang hiện trong khung nhúng của bảng (-1 = không có)
+    let popup = null;      // cửa sổ nhạc nhỏ
+    let popupIndex = -1;   // bài đang mở trong cửa sổ nhỏ
+    let musicReady = false;
+
+    // Đổi link Spotify thường thành link nhúng; không phải Spotify thì trả về ""
+    function spotifyEmbed(url) {
+      try {
+        const u = new URL(url, location.href);
+        if (u.hostname !== "open.spotify.com") return "";
+        const parts = u.pathname.split("/").filter((x) => x && !/^intl-/.test(x));
+        if (parts[0] === "embed") parts.shift();
+        const [type, id] = parts;
+        if (/^(track|album|playlist|episode|show|artist)$/.test(type || "") && /^[A-Za-z0-9]+$/.test(id || "")) {
+          return `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`;
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    // Chỉ dùng cửa sổ nhỏ trên máy tính (màn hình rộng, chuột)
+    function usePopup() {
+      return !window.matchMedia("(pointer: coarse)").matches && window.innerWidth >= 700;
+    }
+    function popupAlive() { return !!popup && !popup.closed; }
+
+    // Mở (hoặc chuyển bài trong) cửa sổ nhỏ. Phải gọi trong lúc người dùng vừa bấm.
+    function openPopup(i) {
+      const item = MUSIC[i];
+      const embed = item && spotifyEmbed(item.url);
+      if (!embed) return false;
+      if (popupAlive()) {
+        try {
+          if (popupIndex !== i) popup.location.href = embed;
+          popup.focus();
+          popupIndex = i;
+          return true;
+        } catch (e) { /* rơi xuống mở cửa sổ mới */ }
+      }
+      const w = 400;
+      const h = (item.height || (/\/embed\/track\//.test(embed) ? 152 : 352)) + 20;
+      const left = Math.max(0, (window.screenX || 0) + window.outerWidth - w - 24);
+      const top = Math.max(0, (window.screenY || 0) + window.outerHeight - h - 90);
+      popup = window.open(embed, "xmasMusic", `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+      if (!popup) return false;
+      try { popup.opener = null; } catch (e) {}
+      popupIndex = i;
+      return true;
+    }
+    // Đóng cửa sổ nhạc khi rời / tải lại trang thiệp
+    window.addEventListener("pagehide", () => { if (popupAlive()) popup.close(); });
+
+    function markTab(i) {
+      [...musicTabs.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+    }
+
+    function note(text, buttonLabel, onClick) {
+      const p = document.createElement("p");
+      p.className = "music-empty";
+      p.textContent = text;
+      musicPlayer.appendChild(p);
+      if (buttonLabel) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "music-open";
+        b.textContent = buttonLabel;
+        b.addEventListener("click", onClick);
+        musicPlayer.appendChild(b);
+      }
+    }
+
+    function loadTrack(i) {
+      const item = MUSIC[i];
+      if (!item) return;
+      markTab(i);
+      const embed = spotifyEmbed(item.url);
+      let blocked = false;
+
+      if (embed && usePopup()) {
+        if (openPopup(i)) {
+          musicIndex = -1;
+          musicPlayer.textContent = "";
+          note("Nhạc đang phát ở cửa sổ nhỏ riêng. Bạn có thể kéo nó ra góc màn hình; đổi cảnh trong thiệp thì nhạc vẫn chạy. Nhớ bấm Play trong cửa sổ đó một lần.",
+               "Mở lại / đưa cửa sổ nhạc lên", () => loadTrack(i));
+          return;
+        }
+        blocked = true; // popup bị chặn: dùng khung nhúng
+      }
+
+      if (i === musicIndex && !blocked) return;
+      musicIndex = i;
+      musicPlayer.textContent = "";
+      if (blocked) note("Trình duyệt đã chặn cửa sổ nhỏ. Hãy cho phép popup cho trang này rồi bấm lại tên bài, hoặc nghe tạm ở khung dưới.");
+      let el;
+      if (embed) {
+        el = document.createElement("iframe");
+        el.src = embed;
+        el.height = item.height || 352;
+        el.title = item.title || "Nhạc";
+        el.loading = "lazy";
+        el.allowFullscreen = true;
+        el.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      } else {
+        el = document.createElement("audio");
+        el.controls = true;
+        el.preload = "none";
+        el.src = item.url;
+      }
+      musicPlayer.appendChild(el);
+    }
+
+    function initMusic() {
+      if (musicReady) return;
+      musicReady = true;
+      if (!MUSIC.length) {
+        note("Chưa có bài nhạc nào.");
+        return;
+      }
+      if (MUSIC.length > 1) {
+        MUSIC.forEach((item, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "music-tab";
+          b.textContent = item.title || `Bài ${i + 1}`;
+          b.setAttribute("aria-pressed", "false");
+          b.addEventListener("click", () => loadTrack(i));
+          musicTabs.appendChild(b);
+        });
+      }
+      loadTrack(0);
+    }
+
+    function setMusicOpen(open) {
+      musicPanel.classList.toggle("open", open);
+      musicBtn.setAttribute("aria-expanded", String(open));
+      musicBtn.setAttribute("aria-label", open ? "Đóng trình phát nhạc" : "Mở trình phát nhạc");
+      if (open) {
+        initMusic();
+        document.getElementById("musicClose").focus();
+      } else if (musicPanel.contains(document.activeElement)) {
+        musicBtn.focus();
+      }
+    }
+
+    musicBtn.addEventListener("click", () => {
+      // Chỉ có một bài Spotify trên máy tính: bấm ♪ mở thẳng cửa sổ nhỏ, không cần bảng nhạc
+      if (MUSIC.length === 1 && spotifyEmbed(MUSIC[0].url) && usePopup() && !musicPanel.classList.contains("open")) {
+        if (openPopup(0)) return;
+      }
+      setMusicOpen(!musicPanel.classList.contains("open"));
+    });
+    document.getElementById("musicClose").addEventListener("click", () => setMusicOpen(false));
+  </script>
+</body>
+</html>
